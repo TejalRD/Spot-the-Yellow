@@ -94,6 +94,8 @@ h1{font-size:clamp(34px,6.5vw,52px);font-weight:700;letter-spacing:-.01em;text-s
 .row{display:flex;gap:10px;flex-wrap:wrap}
 .row input{flex:1 1 220px;font:16px Inter,sans-serif;padding:10px 16px;border-radius:14px;border:1px solid var(--line);background:rgba(8,18,60,.7);color:var(--ink);min-height:48px}
 .row input::placeholder,textarea::placeholder{color:#8696d0}
+.row input::placeholder{transition:opacity .4s}
+.row input.fade::placeholder{opacity:0}
 .add{background:linear-gradient(180deg,#ffe066,var(--sun2));color:#241c00;font-weight:600;font-size:17px;padding:0 30px;min-height:48px;box-shadow:0 8px 24px -8px rgba(255,190,30,.7);transition:transform .12s}
 .add:active{transform:scale(.96)}
 .hint{font-size:13px;margin:10px 0 0}
@@ -195,6 +197,12 @@ const MODES={
   c:{lab:'What caught you? (optional)',ph:'Saw a friend\'s vacation photos and felt behind',hint:'You don\'t have to stop the thought. Noticing it is the win.',req:false},
   n:{lab:'Your next step',ph:'Plan one weekend trip for next month',hint:'No step to take? Then it was a loop. Log it as Caught one instead.',req:true}
 };
+const IDEAS=["The coffee was really good this morning", "I saw the sunrise today", "Caught a pretty sunset on the way home", "The weather was lovely today", "Got some sunlight on a short walk", "Heard birds outside my window", "The fresh air felt nice", "Finished a chore I'd been putting off", "Ticked something off my to-do list", "Made my bed this morning", "Did the laundry and folded it too", "Cleared out my inbox", "Fixed a bug that was bugging me", "Cooked a small meal and it turned out yummy", "Tried a new recipe and it worked", "Had a really good cup of chai", "Ate something I was craving", "Had a slow, unhurried breakfast", "A friend texted just to check in", "Had a good laugh with someone", "Called family and it felt nice", "A stranger was kind to me today", "Someone thanked me for my help", "Slept well last night", "Found a song I can't stop replaying", "Learned something new today", "Kept my Duolingo streak going", "Got a quiet moment to myself", "Took a long, warm shower", "My plants are growing", "Read a few pages of a book"];
+let order=[],oi=0,flip=null;
+function nextIdea(){
+  if(oi>=order.length){const last=order[order.length-1];order=IDEAS.slice();for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}if(order[0]===last)order.push(order.shift());oi=0}
+  return order[oi++];
+}
 const LS='spot-the-yellow-v1';
 const $=id=>document.getElementById(id);
 const pad=n=>String(n).padStart(2,'0');
@@ -217,7 +225,7 @@ function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({days,refl}))}ca
 function setMode(k){
   mode=k;
   document.querySelectorAll('.mv').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));
-  const m=MODES[k];$('lab').textContent=m.lab;$('note').placeholder=m.ph;
+  const m=MODES[k];$('lab').textContent=m.lab;$('note').classList.remove('fade');$('note').placeholder=k==='s'?nextIdea():m.ph;
   const h=$('hint');h.textContent=m.hint;h.classList.remove('warn');
 }
 
@@ -317,6 +325,12 @@ $('saveRefl').addEventListener('click',()=>{
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){freshTs=0;render()}});
 
 loadLocal();setMode('s');render();
+setInterval(()=>{
+  const n=$('note');
+  if(mode!=='s'||n.value||document.hidden)return;
+  n.classList.add('fade');clearTimeout(flip);
+  flip=setTimeout(()=>{if(mode==='s'){n.placeholder=nextIdea()}n.classList.remove('fade')},400);
+},3200);
 
 setStatus();
 }
